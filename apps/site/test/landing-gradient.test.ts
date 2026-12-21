@@ -8,6 +8,7 @@ import {
 	PALETTE_KEYS,
 	paletteAt,
 	RAMP_MIN,
+	SKY_BELOW,
 	scrollProgress,
 	skyStops,
 	startSky,
@@ -247,16 +248,23 @@ const BG_0 = "#020b2d";
 const FENETRES = [
 	{ nom: "1080 × 1800", H: 815, tail: 343, V: 1800, text: 1430, max: 1500 },
 	{ nom: "2560 × 1500", H: 891, tail: 384, V: 1500, text: 1465, max: 1775 },
-	{ nom: "1024 × 1366", H: 700, tail: 330, V: 1366, text: 1250, max: 1750 },
-	{ nom: "1440 × 900", H: 867, tail: 384, V: 900, text: 1449, max: 2351 },
-	{ nom: "390 × 844", H: 578, tail: 204, V: 844, text: 1012, max: 3045 },
+	{ nom: "1024 × 1366", H: 711, tail: 330, V: 1366, text: 1327, max: 1791 },
+	{ nom: "1440 × 900", H: 867, tail: 384, V: 900, text: 1449, max: 2352 },
+	{ nom: "390 × 844", H: 578, tail: 204, V: 844, text: 1012, max: 3046 },
+	{ nom: "1932 × 1320", H: 891, tail: 384, V: 1320, text: 1473, max: 1956 },
+	{ nom: "1920 × 1080", H: 891, tail: 384, V: 1080, text: 1473, max: 2196 },
+	{ nom: "2560 × 1440", H: 891, tail: 384, V: 1440, text: 1473, max: 1836 },
+	{ nom: "3840 × 2160", H: 891, tail: 384, V: 2160, text: 1465, max: 1116 },
+	{ nom: "1440 × 2400", H: 891, tail: 384, V: 2400, text: 1465, max: 876 },
+	{ nom: "1280 × 720", H: 835, tail: 384, V: 720, text: 1417, max: 2500 },
 ];
 
 describe("skyStops", () => {
 	const m = { heroHeight: 867, tail: 384, fade: 120, viewport: 900 };
 
-	it("p = 0, texte loin : positions du hero (mêmes formules que .landing-hero), --sky-below --sky-fade plus bas", () => {
-		expect(skyStops(m, 0, 1449)).toEqual([
+	it("p = 0, fenêtre moins haute que le hero : positions du hero (mêmes formules que .landing-hero), --sky-below --sky-fade plus bas", () => {
+		const stops = skyStops({ ...m, viewport: 720 }, 0, 1449);
+		const attendu = [
 			0,
 			867 - 384,
 			867 - 384 * 0.62,
@@ -264,12 +272,51 @@ describe("skyStops", () => {
 			867 - 384 * 0.16,
 			867,
 			867 + 120,
-		]);
+		];
+		stops.forEach((y, i) => {
+			expect(y).toBeCloseTo(attendu[i] ?? 0, 6);
+		});
 	});
 
-	it("après OPEN_END : espacement régulier sur la fenêtre, --sky-below au bas (invisible)", () => {
+	it("p = 0, fenêtre plus haute que le hero : le cobalt du hero, puis la rampe jusqu'au bas de la fenêtre", () => {
+		const stops = skyStops({ ...m, viewport: 1320 }, 0, 1473);
+		const debut = 867 - 384;
+		const attendu = [0.38, 0.64, 0.84, 1].map(
+			(t) => debut + (1320 - debut) * t,
+		);
+		expect(stops[1]).toBeCloseTo(debut, 6);
+		attendu.forEach((y, i) => {
+			expect(stops[i + 2]).toBeCloseTo(y, 6);
+		});
+		expect(stops[6]).toBeCloseTo(1320 + 120, 6);
+	});
+
+	it("--sky-below est le violet du crépuscule (sûr pour --text-2), jamais le navy de --bg-0", () => {
+		expect(SKY_BELOW).toBe(
+			PALETTE_KEYS.find((k) => k.p === HERO_END)?.colors[4],
+		);
+		expect(SKY_BELOW).not.toBe(BG_0);
+		expect(contrastRatio(TEXT_2, SKY_BELOW)).toBeGreaterThanOrEqual(4.5);
+	});
+
+	it("après OPEN_END : dégradé de --s2 en haut à --s5 en bas, sur toute la fenêtre ; --sky-below et son fondu sous la fenêtre", () => {
 		expect(OPEN_END).toBeGreaterThan(HERO_END);
-		expect(skyStops(m, OPEN_END, 100)).toEqual([0, 0, 225, 450, 675, 900, 900]);
+		expect(skyStops(m, OPEN_END, 100)).toEqual([0, 0, 0, 300, 600, 900, 1020]);
+		expect(skyStops(m, 0.6, -2000)).toEqual([0, 0, 0, 300, 600, 900, 1020]);
+	});
+
+	it("--sky-below arrive toujours en fondu de --sky-fade entier : jamais d'arrêt net sur le navy", () => {
+		for (let p = 0; p <= 1; p += 0.005)
+			for (const textTop of [-400, 0, 300, 600, 880, 2000]) {
+				const stops = skyStops(m, p, textTop);
+				const [s5 = 0, below = 0] = stops.slice(-2);
+				// Fondu entier, ou --sky-below écrasé tout en haut (rien à fondre).
+				if (below > 0)
+					expect(below - s5, `p = ${p}, texte à ${textTop}`).toBeCloseTo(
+						Math.min(120, below),
+						6,
+					);
+			}
 	});
 
 	it("tant que p < HERO_END, --sky-below commence au-dessus du premier texte visible", () => {
@@ -307,7 +354,7 @@ describe("skyStops", () => {
 				if (textTop >= V) continue;
 				const stops = skyStops(metrics, p, textTop);
 				const [s1, s2, s3, s4, s5] = paletteAt(p);
-				const couleurs = [s1, s1, s2, s3, s4, s5, BG_0];
+				const couleurs = [s1, s1, s2, s3, s4, s5, SKY_BELOW];
 				for (let ty = Math.max(0, textTop); ty <= V; ty += 6) {
 					const ratio = contrastRatio(TEXT_2, couleurA(stops, couleurs, ty));
 					minimum = Math.min(minimum, ratio);
@@ -318,6 +365,64 @@ describe("skyStops", () => {
 				}
 			}
 			expect(minimum).toBeGreaterThanOrEqual(4.5);
+		},
+	);
+});
+
+describe("skyStops : toutes les tailles de fenêtre, en défilant", () => {
+	/** Écart simple entre deux couleurs : le plus grand écart de canal (sur 255). */
+	const ecart = (a: string, b: string) => {
+		const ca = a.startsWith("#")
+			? rgb(a)
+			: (a.match(/[\d.]+/g) ?? []).map(Number);
+		const cb = b.startsWith("#")
+			? rgb(b)
+			: (b.match(/[\d.]+/g) ?? []).map(Number);
+		return Math.max(...ca.map((v, i) => Math.abs(v - (cb[i] ?? 0))));
+	};
+
+	it.each(FENETRES)(
+		"$nom : en haut, le dégradé complet jusqu'à l'orange en bas ; en défilant, jamais de navy en bas ni de cassure",
+		({ H, tail, V, text, max }) => {
+			const metrics = { heroHeight: H, tail, fade: 120, viewport: V };
+			const anchor = heroAnchor({
+				heroHeight: H,
+				firstTextTop: text,
+				viewport: V,
+				max,
+			});
+			// Haut de page : la rampe va jusqu'à l'orange dans la fenêtre. Si le premier
+			// texte (sa marge et le fondu compris) est sous la fenêtre, l'orange est le
+			// bas de l'écran ; sinon, la rampe entière tient au-dessus du texte.
+			const haut = skyStops(metrics, 0, text);
+			const orange = HERO.at(-1) ?? "";
+			const libre = text - 16 - 120 >= V && V >= H;
+			expect(haut[5]).toBeLessThanOrEqual(Math.max(V, H));
+			if (libre) expect(haut[5]).toBeCloseTo(V, 6);
+			else expect(haut[5]).toBeLessThanOrEqual(Math.max(text - 16 - 120, H));
+			for (let y = 0; y <= max; y += 8) {
+				const p = scrollProgress(y, max, anchor);
+				const stops = skyStops(metrics, p, text - y);
+				const [s1, s2, s3, s4, s5] = paletteAt(p);
+				const couleurs = [s1, s1, s2, s3, s4, s5, SKY_BELOW];
+				// Bas de l'écran : jamais le navy de --bg-0.
+				const bas = couleurA(stops, couleurs, V - 1);
+				expect(ecart(bas, BG_0), `y = ${y}, bas ${bas}`).toBeGreaterThan(40);
+				if (y === 0 && libre)
+					expect(ecart(bas, orange), `y = 0, bas ${bas}`).toBeLessThan(4);
+				// Aucune cassure : sur 8 px, au plus 16 niveaux de canal (un fondu de
+				// --sky-fade fait moins de 12 ; l'ancien arrêt net sur le navy, 34).
+				for (let ligne = 8; ligne < V; ligne += 2) {
+					const saut = ecart(
+						couleurA(stops, couleurs, ligne),
+						couleurA(stops, couleurs, ligne - 8),
+					);
+					if (saut > 16)
+						throw new Error(
+							`y = ${y}, ligne ${ligne} : ${saut.toFixed(1)} sur 8 px`,
+						);
+				}
+			}
 		},
 	);
 });

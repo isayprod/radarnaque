@@ -191,9 +191,9 @@ export const RAMP_MIN = 240;
 /**
  * Progression où le fond sous le hero (--sky-below) a fini de céder la place au
  * dégradé : de `HERO_END` à `OPEN_END`, toutes les couleurs en jeu (palettes
- * après le hero, --bg-0) gardent le contraste.
+ * après le hero, `SKY_BELOW`) gardent le contraste.
  */
-export const OPEN_END = 0.25;
+export const OPEN_END = 0.2;
 
 /** Écart entre le haut du premier texte et le fond sous le hero qui le protège. */
 const TEXT_MARGIN = 16;
@@ -232,34 +232,61 @@ export interface SkyMetrics {
 }
 
 /**
+ * Couleur sous le dégradé (--sky-below) : le violet du crépuscule, dernière couleur
+ * de la palette de fin du hero (sûre pour --text-2, 6:1). Jamais le navy de --bg-0 :
+ * sous le premier texte, il faisait une bande noire au bas de l'écran.
+ */
+export const SKY_BELOW: string = (() => {
+	const key = PALETTE_KEYS.find((k) => k.p === HERO_END);
+	if (!key) throw new Error("Palette de fin du hero absente");
+	return key.colors[4];
+})();
+
+/** Positions des couleurs de la rampe du hero (--s2 à --s5) entre la fin du cobalt (0) et le bas (1). */
+const HERO_RAMP = [0.38, 0.64, 0.84, 1] as const;
+/** Mêmes couleurs après le hero : --s2 en haut, --s3 au tiers, --s4 aux deux tiers, --s5 en bas. */
+const NIGHT_RAMP = [0, 1 / 3, 2 / 3, 1] as const;
+
+/**
  * Positions des sept arrêts du calque (pixels depuis le haut de la fenêtre) : 0,
  * fin du cobalt, --s2 à --s5, puis --sky-below.
  *
- * - `mix` (0 → 1 de p = 0 à `HERO_END`) glisse les arrêts des positions du hero
- *   (identiques au hero rendu sans JavaScript) à un espacement régulier.
- * - Tant que les couleurs ne sont pas sûres (p < `HERO_END`), --sky-below (--bg-0)
- *   commence au plus `TEXT_MARGIN` au-dessus du premier texte (`textTop`, dans la
- *   fenêtre) : tout texte visible est sur --bg-0, et le dégradé se resserre au-dessus.
- * - `open` (0 → 1 de `HERO_END` à `OPEN_END`) repousse ensuite --sky-below au bas
- *   de la fenêtre ; les couleurs traversées sont alors toutes sûres.
+ * - En haut de page, le cobalt couvre les textes du hero (jusqu'à `heroHeight -
+ *   tail`, comme le hero rendu sans JavaScript), puis la rampe bleu ciel → orange
+ *   descend jusqu'au bas de la fenêtre, ou du hero s'il est plus haut qu'elle : sur
+ *   un grand écran, le coucher de soleil remplit la fenêtre au lieu de laisser du
+ *   navy sous le hero.
+ * - `mix` (0 → 1 de p = 0 à `HERO_END`) glisse les couleurs de la rampe du hero
+ *   (`HERO_RAMP`) à la répartition d'après le hero (`NIGHT_RAMP`), sur toute la
+ *   fenêtre : aucun aplat ni bande en défilant.
+ * - Tant que les couleurs ne sont pas sûres (p < `HERO_END`), --sky-below commence
+ *   au plus `TEXT_MARGIN` au-dessus du premier texte visible (`textTop`, dans la
+ *   fenêtre) : la rampe entière se resserre au-dessus (sans se tasser en arrêts
+ *   nets), puis --sky-fade de fondu jusqu'à --sky-below.
+ * - `open` (0 → 1 de `HERO_END` à `OPEN_END`) repousse ensuite --sky-below sous la
+ *   fenêtre, avec son fondu entier : rien ne s'arrête net. Les couleurs traversées
+ *   sont alors toutes sûres.
  */
 export function skyStops(m: SkyMetrics, p: number, textTop: number): number[] {
 	const { heroHeight: H, tail, fade, viewport: V } = m;
 	const mix = smoothstep(clamp01(p / HERO_END));
 	const open = smoothstep(clamp01((p - HERO_END) / (OPEN_END - HERO_END)));
 	const lerp = (a: number, b: number) => a * (1 - mix) + b * mix;
-	const guarded = Math.min(lerp(H + fade, V), textTop - TEXT_MARGIN);
-	const below = guarded * (1 - open) + V * open;
-	const cap = below - fade * (1 - open);
+	// Bas de la rampe sans texte à protéger : la fenêtre, ou le hero s'il la dépasse.
+	const free = lerp(Math.max(H, V), V);
+	const guarded = Math.min(free + fade, textTop - TEXT_MARGIN);
+	const below = guarded * (1 - open) + (V + fade) * open;
+	const end = Math.max(0, below - fade);
+	const cobalt = Math.max(0, Math.min(lerp(H - tail, 0), end));
 	const stops = [
 		0,
-		lerp(H - tail, 0),
-		lerp(H - tail * 0.62, V * 0.25),
-		lerp(H - tail * 0.36, V * 0.5),
-		lerp(H - tail * 0.16, V * 0.75),
-		lerp(H, V),
-	].map((y) => Math.max(0, Math.min(y, cap)));
-	stops.push(below);
+		cobalt,
+		...HERO_RAMP.map((t, i) => {
+			const share = lerp(t, NIGHT_RAMP[i] ?? t);
+			return cobalt + (end - cobalt) * share;
+		}),
+		below,
+	];
 	// Comme le navigateur : un arrêt n'est jamais avant le précédent.
 	for (let i = 1; i < stops.length; i++)
 		stops[i] = Math.max(stops[i] ?? 0, stops[i - 1] ?? 0);
@@ -313,6 +340,7 @@ export function startSky(win: Window, layer: HTMLElement): () => void {
 	let metrics: SkyMetrics = { heroHeight: 0, tail: 0, fade: 0, viewport: 0 };
 	let frame = 0;
 
+	layer.style.setProperty("--sky-below", SKY_BELOW);
 	const paint = () => {
 		frame = 0;
 		const p = scrollProgress(win.scrollY, max, anchor);
