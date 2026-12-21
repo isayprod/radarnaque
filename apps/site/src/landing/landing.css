@@ -61,11 +61,13 @@
 /*
  * Cinq couleurs --s1 à --s5 et sept positions d'arrêts --k1 à --k7, écrites par
  * gradient.ts (startSky, skyStops) au plus une fois par image. En haut de page,
- * les positions sont celles du hero (mêmes formules que .landing-hero) ; elles
- * glissent vers un espacement régulier en descendant. Le dernier arrêt,
- * --sky-below (le --bg-0 de la page sans JavaScript, atteint --sky-fade sous la
- * dernière couleur), garde au --text-2 son contraste sous le hero tant que les
- * couleurs claires du hero sont en jeu, puis est repoussé au bas de la fenêtre.
+ * le cobalt s'arrête où s'arrête celui du hero (mêmes formules que .landing-hero)
+ * et la rampe du coucher de soleil va jusqu'au bas de la fenêtre (ou du hero, s'il
+ * est plus haut) ; les arrêts glissent vers un espacement régulier en descendant. Le dernier arrêt,
+ * --sky-below (violet du crépuscule écrit par gradient.ts, SKY_BELOW ; --bg-0 tant
+ * que le calque n'est pas visible, atteint --sky-fade sous la dernière couleur),
+ * garde au --text-2 son contraste sous le hero tant que les couleurs claires du
+ * hero sont en jeu, puis est repoussé sous la fenêtre.
  * Valeurs par défaut : palette 0 aux positions du hero, la fenêtre faisant office
  * de hero (le calque n'est visible que sous html.js-ready, après la première
  * écriture du script).
