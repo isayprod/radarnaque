@@ -13,8 +13,7 @@
 	 * couleurs du site tiers : début
 	 * Seules valeurs brutes du site hors de tokens.css (spec landing §4) : elles
 	 * imitent la fiche d'un site tiers (fond, filets, encre, liens, bouton jaune,
-	 * rayons et police) et colorent la photo dessinée du produit. Rien de
-	 * Radarnaque ici.
+	 * rayons et police). Rien de Radarnaque ici.
 	 */
 	--mk-page: #fbfbfa;
 	--mk-surface: #ffffff;
@@ -30,23 +29,6 @@
 	--mk-cta: #ffbb00;
 	--mk-counter: rgba(28, 28, 28, 0.72);
 	--mk-counter-ink: #ffffff;
-	/* Photo dessinée : table en bois, boîte blanche, iPhone violet. */
-	--mk-ph-wood: #b27b4b;
-	--mk-ph-grain: #8d5a33;
-	--mk-ph-box: #f5f5f2;
-	--mk-ph-box-side: #d6d5d0;
-	--mk-ph-shadow: rgba(48, 26, 8, 0.3);
-	--mk-ph-frame: #4b4060;
-	--mk-ph-phone: #6f6191;
-	--mk-ph-sheen: rgba(255, 255, 255, 0.13);
-	--mk-ph-bump: #5c5079;
-	--mk-ph-lens: #1c1a23;
-	--mk-ph-glass: #2b3452;
-	--mk-ph-glint: rgba(255, 255, 255, 0.6);
-	--mk-ph-flash: #e9e3d2;
-	--mk-ph-screen: #131318;
-	--mk-ph-island: #050507;
-	--mk-ph-print: #e0dfda;
 	/* Rayons et police de la fiche imitée (pas ceux de Radarnaque). */
 	--mk-r-s: 4px;
 	--mk-r-m: 6px;
@@ -283,11 +265,20 @@
 	background-color: var(--mk-muted);
 }
 
-.mk-photo svg {
+.mk-photo picture,
+.mk-thumb picture {
+	display: block;
+	height: 100%;
+}
+
+/* Photo entière (3:2) sur le gris de la galerie, comme sur la fiche ; place
+   réservée en 16:10 avant le chargement. */
+.mk-photo img {
 	display: block;
 	width: 100%;
 	height: auto;
 	aspect-ratio: 16 / 10;
+	object-fit: contain;
 }
 
 .mk-counter {
@@ -320,10 +311,11 @@
 	border-color: var(--mk-thumb);
 }
 
-.mk-thumb svg {
+.mk-thumb img {
 	display: block;
 	width: 100%;
 	height: 100%;
+	object-fit: cover;
 }
 
 .mk-desc-title {
@@ -416,77 +408,6 @@
 	background-color: var(--mk-cta);
 	color: var(--mk-brand);
 	font-weight: 700;
-}
-
-/* --- Photo dessinée --- */
-
-.mk-ph-wood {
-	fill: var(--mk-ph-wood);
-}
-
-.mk-ph-grain {
-	fill: none;
-	stroke: var(--mk-ph-grain);
-	stroke-width: 4;
-	opacity: 0.45;
-}
-
-.mk-ph-box {
-	fill: var(--mk-ph-box);
-}
-
-.mk-ph-box-side {
-	fill: var(--mk-ph-box-side);
-}
-
-.mk-ph-shadow {
-	fill: var(--mk-ph-shadow);
-}
-
-.mk-ph-frame {
-	fill: var(--mk-ph-frame);
-}
-
-.mk-ph-phone {
-	fill: var(--mk-ph-phone);
-}
-
-.mk-ph-sheen {
-	fill: var(--mk-ph-sheen);
-}
-
-.mk-ph-bump {
-	fill: var(--mk-ph-bump);
-}
-
-.mk-ph-lens {
-	fill: var(--mk-ph-lens);
-}
-
-.mk-ph-glass {
-	fill: var(--mk-ph-glass);
-}
-
-.mk-ph-glint {
-	fill: var(--mk-ph-glint);
-}
-
-.mk-ph-flash {
-	fill: var(--mk-ph-flash);
-}
-
-.mk-ph-screen {
-	fill: var(--mk-ph-screen);
-}
-
-.mk-ph-island {
-	fill: var(--mk-ph-island);
-}
-
-.mk-ph-print {
-	fill: none;
-	stroke: var(--mk-ph-print);
-	stroke-width: 3;
 }
 
 /* --- Pastille Radarnaque (BadgePill : 28 px, verre des pages tierces) --- */
@@ -776,9 +697,21 @@
 	}
 
 	/* Panneau sur la seule colonne de droite : à 340 px, il couvrait la fin de la
-	   description (le lien de paiement que cite sa première raison). */
+	   description (le lien de paiement que cite sa première raison). Il passe dans
+	   le flux, sous la pastille, pour que la fenêtre grandisse avec lui (en
+	   position absolue, il en dépassait par le bas) ; le prix et le vendeur, qu'il
+	   recouvrait, disparaissent. */
+	.mk-price,
+	.mk-tag,
+	.mk-seller,
+	.mk-contact {
+		display: none;
+	}
+
 	.mk-panel {
-		width: calc(100% + var(--mk-pad) + var(--mk-out));
+		position: static;
+		width: auto;
+		margin: 6px calc(-16px - var(--mk-pad) - var(--mk-out)) 0 -16px;
 	}
 
 	.mk-thumb:nth-child(n + 4) {
@@ -842,9 +775,10 @@
 		margin: 10px 0 0;
 	}
 
+	/* Pleine largeur de la colonne : annule les marges négatives de 768-1023 px. */
 	.mk-panel {
 		position: static;
 		width: auto;
-		margin-top: 8px;
+		margin: 8px 0 0;
 	}
 }
