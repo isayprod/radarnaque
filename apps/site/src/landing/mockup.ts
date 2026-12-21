@@ -4,9 +4,11 @@
  * fiche 2ememain (2dehands en néerlandais), avec la pastille Radarnaque après le
  * titre et son panneau ouvert.
  *
- * Tout est fictif : annonce, prix, vendeur, analyse. Aucun logo, aucune image ni
+ * Annonce, prix, vendeur et analyse sont fictifs. Aucun logo, aucune image ni
  * aucun fichier du site imité ; le nom du site n'apparaît qu'en texte (adresse,
- * fil d'Ariane) et la photo du produit est une illustration SVG dessinée ici.
+ * fil d'Ariane). Les photos du produit sont de vraies photos d'un iPhone 13 Pro
+ * bleu Sierra, d'Anthony Choren sur Unsplash (Licence Unsplash, usage commercial
+ * permis ; `public/mockup/`, spec 2026-12-21-maquette-vraies-photos).
  * Les couleurs du site imité sont des classes, définies dans le bloc de variables
  * de `mockup.css` ; celles de Radarnaque viennent des tokens.
  *
@@ -66,7 +68,7 @@ const SCORE = 82;
 
 export const MOCKUP_TEXT: Record<Locale, MockupText> = {
 	fr: {
-		alt: "Exemple : une annonce d'iPhone 14 Pro sur 2ememain, avec la pastille Radarnaque « Risque élevé · 82/100 » après le titre et son analyse ouverte.",
+		alt: "Exemple : une annonce d'iPhone 13 Pro sur 2ememain, avec la pastille Radarnaque « Risque élevé · 82/100 » après le titre et son analyse ouverte.",
 		address: "www.2ememain.be/v/telephonie-mobile/…",
 		search: "Que cherchez-vous ?",
 		messages: "Messages",
@@ -78,15 +80,15 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
 		photoCount: "1/4",
 		save: "Enregistrer",
 		share: "Partager",
-		title: "iPhone 14 Pro 128 Go, comme neuf",
-		price: "€ 449,00",
+		title: "iPhone 13 Pro 128 Go, comme neuf",
+		price: "€ 209,00",
 		delivery: "Envoi",
 		sellerName: "Kevin D.",
 		sellerSince: "Particulier · membre depuis 3 jours",
 		contact: "Envoyer un message",
 		descriptionTitle: "Description",
 		description:
-			"iPhone 14 Pro violet, 128 Go, comme neuf, encore sous garantie. Boîte et câble fournis. Je travaille à l'étranger : paiement uniquement par le lien que je vous envoie, envoi le jour même.",
+			"iPhone 13 Pro bleu Sierra, 128 Go, comme neuf, jamais réparé. Câble fourni. Je travaille à l'étranger : paiement uniquement par le lien que je vous envoie, envoi le jour même.",
 		level: "Risque élevé",
 		score: `${SCORE}/100`,
 		panelTitle: "Analyse Radarnaque",
@@ -112,7 +114,7 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
 		],
 	},
 	nl: {
-		alt: "Voorbeeld: een advertentie voor een iPhone 14 Pro op 2dehands, met de Radarnaque-badge „Hoog risico · 82/100” na de titel en de analyse open.",
+		alt: "Voorbeeld: een advertentie voor een iPhone 13 Pro op 2dehands, met de Radarnaque-badge „Hoog risico · 82/100” na de titel en de analyse open.",
 		address: "www.2dehands.be/v/telefonie/…",
 		search: "Waar ben je naar op zoek?",
 		messages: "Berichten",
@@ -124,15 +126,15 @@ export const MOCKUP_TEXT: Record<Locale, MockupText> = {
 		photoCount: "1/4",
 		save: "Bewaren",
 		share: "Delen",
-		title: "iPhone 14 Pro 128 GB, zo goed als nieuw",
-		price: "€ 449,00",
+		title: "iPhone 13 Pro 128 GB, zo goed als nieuw",
+		price: "€ 209,00",
 		delivery: "Verzenden",
 		sellerName: "Kevin D.",
 		sellerSince: "Particulier · 3 dagen lid",
 		contact: "Bericht sturen",
 		descriptionTitle: "Beschrijving",
 		description:
-			"Paarse iPhone 14 Pro, 128 GB, zo goed als nieuw, nog onder garantie. Doos en kabel inbegrepen. Ik werk in het buitenland: betalen kan alleen via de link die ik je stuur, verzending dezelfde dag.",
+			"Sierra-blauwe iPhone 13 Pro, 128 GB, zo goed als nieuw, nooit hersteld. Kabel inbegrepen. Ik werk in het buitenland: betalen kan alleen via de link die ik je stuur, verzending dezelfde dag.",
 		level: "Hoog risico",
 		score: `${SCORE}/100`,
 		panelTitle: "Radarnaque-analyse",
@@ -187,212 +189,83 @@ const ICONS = {
 	close: "M6 6l12 12M18 6 6 18",
 };
 
-type Shot = "back" | "front" | "box" | "side";
+/** Photos de l'annonce, dans l'ordre de la galerie (`photo-1` : photo principale). */
+export const SHOTS = [1, 2, 3, 4] as const;
+type Shot = (typeof SHOTS)[number];
+
+/** Dossier des photos dans `public/` (générées par `scripts/mockup-photos.sh`). */
+const PHOTOS = "/mockup";
+
+/** Largeurs de la photo principale (3:2), de 480 à 1200 px. */
+export const MAIN_WIDTHS = [480, 720, 960, 1200] as const;
 
 /**
- * Photo dessinée du produit : un iPhone violet posé sur sa boîte, sur une table en
- * bois. `shot` choisit la vue (photo principale et vignettes). Couleurs par
- * classes (`mk-ph-*`, définies dans mockup.css).
+ * Largeur peinte de la photo principale : elle tient entière (3:2) dans la galerie
+ * en 16:10, soit 94 % de sa largeur (578 px dès 1060 px de large, la fenêtre fait
+ * alors 980 px ; au-dessous, la galerie fait à peu près la fenêtre moins 380 px).
+ * Sous 768 px la galerie est masquée : 1px, la plus petite suffit.
  */
-function photoSvg(shot: Shot): VNode {
-	const svg = (...children: VNode[]) =>
-		h(
-			"svg",
-			{
-				xmlns: "http://www.w3.org/2000/svg",
-				viewBox: "0 0 640 440",
-				preserveAspectRatio: "xMidYMid slice",
-				"aria-hidden": "true",
-			},
-			...children,
-		);
-	const table = [
-		h("rect", { class: "mk-ph-wood", width: "640", height: "440" }),
-		h("path", {
-			class: "mk-ph-grain",
-			d: "M0 40c160 18 300-14 640 10M0 130c200 22 380-20 640 6M0 250c140-16 420 30 640-4M0 360c220 20 360-18 640 12",
-		}),
-	];
-	// La boîte blanche, de biais, et son ombre.
-	const box = h(
-		"g",
-		{ transform: "rotate(-14 320 230)" },
-		h("rect", {
-			class: "mk-ph-shadow",
-			x: "150",
-			y: "96",
-			width: "380",
-			height: "280",
-			rx: "12",
-			transform: "translate(14 18)",
-		}),
-		h("rect", {
-			class: "mk-ph-box-side",
-			x: "150",
-			y: "96",
-			width: "380",
-			height: "286",
-			rx: "12",
-		}),
-		h("rect", {
-			class: "mk-ph-box",
-			x: "150",
-			y: "90",
-			width: "380",
-			height: "280",
-			rx: "12",
-		}),
-	);
-	// Le dos du téléphone : coque violette, reflet, bloc photo et ses trois objectifs.
-	const back = h(
-		"g",
-		{ transform: "rotate(-24 330 220)" },
-		h("rect", {
-			class: "mk-ph-shadow",
-			x: "214",
-			y: "62",
-			width: "232",
-			height: "330",
-			rx: "40",
-			transform: "translate(10 14)",
-		}),
-		h("rect", {
-			class: "mk-ph-frame",
-			x: "210",
-			y: "58",
-			width: "232",
-			height: "330",
-			rx: "40",
-		}),
-		h("rect", {
-			class: "mk-ph-phone",
-			x: "216",
-			y: "64",
-			width: "220",
-			height: "318",
-			rx: "35",
-		}),
-		h("path", {
-			class: "mk-ph-sheen",
-			d: "M216 200 436 96v-4a28 28 0 0 0-28-28H251a35 35 0 0 0-35 35Z",
-		}),
-		h("rect", {
-			class: "mk-ph-bump",
-			x: "232",
-			y: "80",
-			width: "112",
-			height: "112",
-			rx: "26",
-		}),
-		...[
-			[262, 110],
-			[262, 162],
-			[312, 136],
-		].flatMap(([cx, cy]) => [
-			h("circle", { class: "mk-ph-lens", cx, cy, r: "21" }),
-			h("circle", { class: "mk-ph-glass", cx, cy, r: "12" }),
-			h("circle", { class: "mk-ph-glint", cx: cx - 4, cy: cy - 4, r: "3" }),
-		]),
-		h("circle", { class: "mk-ph-flash", cx: "318", cy: "98", r: "6" }),
-		h("rect", {
-			class: "mk-ph-frame",
-			x: "440",
-			y: "130",
-			width: "5",
-			height: "46",
-			rx: "2.5",
-		}),
-	);
-	// La face avant : écran noir, îlot en haut.
-	const front = h(
-		"g",
-		{ transform: "rotate(-18 320 220)" },
-		h("rect", {
-			class: "mk-ph-shadow",
-			x: "214",
-			y: "62",
-			width: "232",
-			height: "330",
-			rx: "40",
-			transform: "translate(10 14)",
-		}),
-		h("rect", {
-			class: "mk-ph-frame",
-			x: "210",
-			y: "58",
-			width: "232",
-			height: "330",
-			rx: "40",
-		}),
-		h("rect", {
-			class: "mk-ph-screen",
-			x: "220",
-			y: "68",
-			width: "212",
-			height: "310",
-			rx: "32",
-		}),
-		h("path", {
-			class: "mk-ph-sheen",
-			d: "M220 260 432 120V100a32 32 0 0 0-32-32H252a32 32 0 0 0-32 32Z",
-		}),
-		h("rect", {
-			class: "mk-ph-island",
-			x: "290",
-			y: "82",
-			width: "72",
-			height: "20",
-			rx: "10",
-		}),
-	);
-	if (shot === "front") return svg(...table, box, front);
-	if (shot === "box")
-		return svg(
-			...table,
-			box,
-			h("rect", {
-				class: "mk-ph-print",
-				x: "268",
-				y: "150",
-				width: "104",
-				height: "150",
-				rx: "18",
-				transform: "rotate(-14 320 230)",
-			}),
-		);
-	if (shot === "side")
-		return svg(
-			...table,
-			h(
-				"g",
-				{ transform: "rotate(-62 320 220)" },
-				h("rect", {
-					class: "mk-ph-frame",
-					x: "210",
-					y: "58",
-					width: "232",
-					height: "330",
-					rx: "40",
-				}),
-				h("rect", {
-					class: "mk-ph-phone",
-					x: "216",
-					y: "64",
-					width: "220",
-					height: "318",
-					rx: "35",
-				}),
-				h("rect", {
-					class: "mk-ph-bump",
-					x: "232",
-					y: "80",
-					width: "112",
-					height: "112",
-					rx: "26",
-				}),
+const MAIN_SIZES =
+	"(max-width: 767px) 1px, (min-width: 1060px) 578px, calc(94vw - 357px)";
+
+/** `srcset` d'une liste de fichiers (`[chemin, descripteur]`). */
+function srcset(list: readonly (readonly [string, string])[]): string {
+	return list.map(([path, descriptor]) => `${path} ${descriptor}`).join(", ");
+}
+
+/**
+ * Photo principale, entière sur le fond gris de la galerie (comme sur une vraie
+ * fiche). AVIF, repli WebP. Chargée tout de suite : à 1440 × 900, elle est
+ * au-dessus de la ligne de flottaison.
+ */
+function mainPhotoNode(): VNode {
+	const files = (ext: string) =>
+		srcset(
+			MAIN_WIDTHS.map(
+				(w) => [`${PHOTOS}/photo-1-${w}.${ext}`, `${w}w`] as const,
 			),
 		);
-	return svg(...table, box, back);
+	return h(
+		"picture",
+		{},
+		h("source", {
+			type: "image/avif",
+			srcset: files("avif"),
+			sizes: MAIN_SIZES,
+		}),
+		h("img", {
+			src: `${PHOTOS}/photo-1-720.webp`,
+			srcset: files("webp"),
+			sizes: MAIN_SIZES,
+			width: 720,
+			height: 480,
+			alt: "",
+			decoding: "async",
+		}),
+	);
+}
+
+/** Vignette (84 × 58, en 1x et 2x), chargée seulement à l'approche. */
+function thumbNode(shot: Shot): VNode {
+	const files = (ext: string) =>
+		srcset([
+			[`${PHOTOS}/photo-${shot}-thumb-84.${ext}`, "1x"],
+			[`${PHOTOS}/photo-${shot}-thumb-168.${ext}`, "2x"],
+		]);
+	return h(
+		"picture",
+		{},
+		h("source", { type: "image/avif", srcset: files("avif") }),
+		h("img", {
+			src: `${PHOTOS}/photo-${shot}-thumb-84.webp`,
+			srcset: files("webp"),
+			width: 84,
+			height: 58,
+			alt: "",
+			loading: "lazy",
+			decoding: "async",
+		}),
+	);
 }
 
 /** Pastille de résultat après le titre (BadgePill de l'extension, en statique). */
@@ -502,7 +375,6 @@ function headerNode(t: MockupText): VNode {
 /** Maquette du produit dans la langue de la page. */
 export function mockupNode(locale: Locale): VNode {
 	const t = MOCKUP_TEXT[locale];
-	const thumbs: Shot[] = ["back", "front", "box", "side"];
 	return h(
 		"div",
 		{ class: "mk", role: "img", "aria-label": t.alt },
@@ -545,19 +417,19 @@ export function mockupNode(locale: Locale): VNode {
 						h(
 							"div",
 							{ class: "mk-gallery" },
-							h("div", { class: "mk-photo" }, photoSvg("back")),
+							h("div", { class: "mk-photo" }, mainPhotoNode()),
 							h("span", { class: "mk-counter" }, t.photoCount),
 						),
 						h(
 							"div",
 							{ class: "mk-thumbs" },
-							thumbs.map((shot, i) =>
+							SHOTS.map((shot, i) =>
 								h(
 									"span",
 									{
 										class: i === 0 ? "mk-thumb mk-thumb--current" : "mk-thumb",
 									},
-									photoSvg(shot),
+									thumbNode(shot),
 								),
 							),
 						),
